@@ -1,0 +1,1734 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>React Render-Phase DoS: Crashing Apps with Unvalidated User Content</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      background-color: #1a1a1a;
+      border: none;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+<style>@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&display=swap');
+:root{
+  --bg:#0e0c09; --bg2:#161310; --fg:#d8cfc0; --dim:#8a8070;
+  --ember:#e08a2e; --ember2:#ffb35c; --line:#2e2820; --accent:#c8781e;
+}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{
+  margin:0 auto; max-width:880px; padding:0 28px 80px;
+  color:var(--fg);
+  font:17px/1.75 Georgia, 'Times New Roman', serif;
+  background:
+    radial-gradient(1200px 500px at 50% -100px, rgba(224,138,46,.10), transparent 60%),
+    var(--bg);
+}
+a{color:var(--ember2); text-decoration:none; border-bottom:1px dotted #6b5a3a}
+a:hover{color:#ffd28a; border-bottom-color:var(--ember2)}
+h1,h2,h3,h4{font-family:'Cormorant Garamond', Georgia, serif; color:#e8d9b8; font-weight:600; letter-spacing:.4px}
+h1{font-size:44px}
+h2{font-size:30px; margin-top:64px; border-bottom:1px solid var(--line); padding-bottom:10px; position:relative}
+h2::before{content:''; position:absolute; left:0; bottom:-1px; width:64px; height:1px; background:var(--ember)}
+h3{font-size:23px; margin-top:42px; color:#d9c493}
+p{margin:16px 0}
+code,pre{font-family:ui-monospace,'JetBrains Mono',Consolas,monospace; font-size:14.5px}
+pre{background:#0a0906; border:1px solid var(--line); border-left:3px solid var(--ember);
+    padding:16px 18px; overflow-x:auto; border-radius:2px; color:#cbb99a; line-height:1.5}
+code{background:#0a0906; color:#e0b871; padding:2px 6px; border-radius:2px}
+pre code{background:none; padding:0; color:inherit}
+table{border-collapse:collapse; width:100%; margin:24px 0; font-size:15px}
+th{background:#1d1710; color:#e8d9b8; text-align:left; padding:10px 12px; border:1px solid var(--line);
+   font-family:Georgia,serif}
+td{padding:9px 12px; border:1px solid var(--line); color:var(--fg); vertical-align:top}
+tr:nth-child(even) td{background:#12100c}
+img{max-width:100%; border:1px solid #2e2820; border-radius:3px; margin:18px auto; display:block;
+    box-shadow:0 6px 24px rgba(0,0,0,.5)}
+blockquote{border-left:3px solid var(--accent); margin:20px 0; padding:8px 22px; color:var(--dim); font-style:italic}
+nav#TOC{background:var(--bg2); border:1px solid var(--line); padding:24px 30px; margin:40px 0 60px; border-radius:3px}
+nav#TOC ul{list-style:none; padding-left:0; margin:0}
+nav#TOC ul ul{padding-left:22px}
+nav#TOC li{padding:4px 0; border-bottom:1px dotted #262119}
+nav#TOC li:last-child{border-bottom:none}
+nav#TOC a{color:#cdbd9d; font-size:16px}
+nav#TOC::before{content:'CONTENTS'; display:block; color:var(--ember); font-size:13px; letter-spacing:4px; margin-bottom:14px; font-family:Georgia,serif}
+.hero{text-align:center; padding:90px 0 40px}
+.bonfire{width:4px; height:70px; margin:0 auto 26px; background:linear-gradient(to top, var(--ember), transparent);
+         box-shadow:0 0 24px 6px rgba(224,138,46,.35); animation:none}
+
+.over{color:var(--ember); letter-spacing:6px; font-size:13px; margin:0 0 18px}
+.title{font-size:64px; margin:0; color:#f0e3c0; text-shadow:0 0 40px rgba(224,138,46,.25)}
+.subtitle{font-size:20px; color:var(--dim); margin:10px 0 26px; font-style:italic}
+.author{color:var(--fg); font-size:17px; margin:0}
+.author-link, .author-link *{color:#e8d9b8 !important}
+.author-link:hover, .author-link:hover *{color:var(--ember2) !important}
+.author-link{border-bottom:1px dotted #6b5a3a}
+.author-link:hover{border-bottom-color:var(--ember2)}
+.ember-line{text-align:center; color:var(--ember); font-size:22px; margin-top:26px}
+.ember-line span{display:inline-block; animation:none}
+.sc-btn{display:inline-block; margin-top:14px; padding:9px 18px; border:1px solid var(--ember);
+        border-radius:2px; color:var(--ember2); border-bottom-width:1px; font-family:Georgia,serif; font-size:15px}
+.sc-btn:hover{background:rgba(224,138,46,.12); color:#ffd28a}
+footer{margin-top:90px; text-align:center; color:var(--dim); font-size:14px}
+footer .died{color:#8a1f1f; font-family:'Cormorant Garamond',Georgia,serif; letter-spacing:8px; font-size:20px}
+</style><style>
+pre.codeblock{background:#0a0906; border:1px solid #2e2820; border-left:3px solid var(--ember);
+  padding:16px 20px; overflow-x:auto; border-radius:2px; margin:22px 0;
+  font-family:ui-monospace,'JetBrains Mono',Consolas,monospace; font-size:14px; line-height:1.6;
+  color:#c9b88f; tab-size:4}
+pre.codeblock code{background:none; color:inherit; padding:0; font-size:inherit; white-space:pre}
+</style></head>
+<body>
+
+
+<header class="hero">
+  <div class="bonfire"></div>
+  <p class="over">SECURITY RESEARCH WRITE-UP</p>
+  <h1 class="title">React Render-Phase DoS</h1>
+  <p class="subtitle">Crashing Apps with Unvalidated User Content</p>
+  <p class="author"><a class="author-link" href="https://www.linkedin.com/in/ivan-buryakov/" target="_blank" rel="noopener">Ivan Buryakov</a> &mdash; Senior Application Security Specialist</p>
+  <div class="ember-line"><span>&#128293;</span></div>
+</header>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#contents" id="toc-contents">Contents</a></li>
+<li><a href="#introduction"
+id="toc-introduction"><strong>Introduction</strong></a></li>
+<li><a href="#mechanism"
+id="toc-mechanism"><strong>Mechanism</strong></a></li>
+<li><a href="#how-does-react-render"
+id="toc-how-does-react-render"><strong>How does React
+render?</strong></a>
+<ul>
+<li><a href="#reconciliation" id="toc-reconciliation"><strong>1.
+Reconciliation</strong></a></li>
+<li><a href="#rendering" id="toc-rendering"><strong>2.
+Rendering</strong></a></li>
+<li><a href="#how-this-relates-to-fiber"
+id="toc-how-this-relates-to-fiber"><strong>3. How this relates to
+Fiber</strong></a></li>
+<li><a href="#threat-model" id="toc-threat-model"><strong>Threat
+Model</strong></a></li>
+<li><a href="#persistence-tiers"
+id="toc-persistence-tiers"><strong>Persistence tiers</strong> </a></li>
+<li><a href="#payload-delivery-methods"
+id="toc-payload-delivery-methods"><strong>Payload delivery
+methods</strong></a></li>
+</ul></li>
+<li><a href="#section" id="toc-section"></a></li>
+<li><a href="#section-1" id="toc-section-1"></a></li>
+<li><a href="#real-world-application-impact"
+id="toc-real-world-application-impact"><strong>Real-world application
+impact</strong></a>
+<ul>
+<li><a href="#bench-test-with-bare-react"
+id="toc-bench-test-with-bare-react"><strong>Bench test with bare
+React</strong></a></li>
+<li><a href="#methodology"
+id="toc-methodology"><strong>Methodology</strong></a></li>
+<li><a href="#case-1-user-null-valid-json-null-property-access"
+id="toc-case-1-user-null-valid-json-null-property-access"><strong>Case 1
+— {"user": null} (valid JSON, null property access)</strong></a></li>
+<li><a href="#case-2-malformed-json-syntax-user-name-object-object"
+id="toc-case-2-malformed-json-syntax-user-name-object-object"><strong>Case
+2 — malformed JSON syntax ({"user": {"name": [object
+Object]}})</strong></a></li>
+<li><a href="#summary"
+id="toc-summary"><strong>Summary</strong></a></li>
+</ul></li>
+<li><a href="#the-first-react-based-dos-vulnerability-i-found-2023"
+id="toc-the-first-react-based-dos-vulnerability-i-found-2023"><strong>The
+first React-based DoS vulnerability I found (2023)</strong></a>
+<ul>
+<li><a href="#real-world-precedent-2023"
+id="toc-real-world-precedent-2023"><strong>Real-world precedent
+(2023)</strong></a></li>
+<li><a href="#the-actual-fix" id="toc-the-actual-fix"><strong>The actual
+fix</strong></a></li>
+</ul></li>
+<li><a
+href="#browser-based-attack-mechanism-crashing-react-based-apps-via-v8-exceptions"
+id="toc-browser-based-attack-mechanism-crashing-react-based-apps-via-v8-exceptions"><strong>Browser-based
+attack mechanism: crashing React-based apps via V8
+exceptions</strong></a>
+<ul>
+<li><a href="#json.stringify-as-a-render-phase-dos-sink"
+id="toc-json.stringify-as-a-render-phase-dos-sink"><strong>JSON.stringify
+as a render-phase DoS sink</strong></a></li>
+</ul></li>
+<li><a
+href="#how-widespread-is-this-mass-scanning-open-source-react-applications"
+id="toc-how-widespread-is-this-mass-scanning-open-source-react-applications"><strong>How
+widespread is this? Mass-scanning open-source React
+applications</strong></a>
+<ul>
+<li><a href="#the-scanner" id="toc-the-scanner"><strong>The
+scanner</strong></a></li>
+<li><a href="#the-sample-and-the-raw-numbers"
+id="toc-the-sample-and-the-raw-numbers"><strong>The sample and the raw
+numbers</strong></a></li>
+<li><a href="#findings-ranked-by-impact-in-open-source-apps"
+id="toc-findings-ranked-by-impact-in-open-source-apps"><strong>Findings,
+ranked by impact in Open Source apps</strong></a></li>
+<li><a href="#the-pattern-behind-the-rarity"
+id="toc-the-pattern-behind-the-rarity"><strong>The pattern behind the
+rarity</strong></a></li>
+<li><a href="#takeaway"
+id="toc-takeaway"><strong>Takeaway</strong></a></li>
+<li><a href="#how-to-fix-this-bug-prevention"
+id="toc-how-to-fix-this-bug-prevention"><strong>How to fix this / bug
+prevention</strong></a></li>
+</ul></li>
+</ul>
+</nav>
+<p>Security research write-up · Ivan Buryakov</p>
+<h2 id="contents">Contents</h2>
+<blockquote>
+<p><a href="#introduction"><u>Introduction</u></a></p>
+<p><a href="#mechanism"><u>Mechanism</u></a></p>
+<p><a href="#threat-model"><u>Threat Model</u></a></p>
+<p><a href="#how-does-react-render"><u>How does React
+render?</u></a></p>
+<p><a href="#persistence-tiers"><u>Persistence tiers</u></a></p>
+<p><a href="#payload-delivery-methods"><u>Payload delivery
+methods</u></a></p>
+<p><a href="#real-world-application-impact"><u>Real-world application
+impact</u></a></p>
+<p><a
+href="#browser-based-attack-mechanism-crashing-react-based-apps-via-v8-exceptions"><u>Browser-based
+attack mechanism: crashing React-based apps via V8
+exceptions</u></a></p>
+<p><a
+href="#how-widespread-is-this-mass-scanning-open-source-react-applications"><u>How
+widespread is this? Mass-scanning open-source React
+applications</u></a></p>
+<p><a href="#findings-ranked-by-impact-in-open-source-apps"><u>Findings,
+ranked by impact in Open Source apps</u></a></p>
+<p><a href="#how-to-fix-this-bug-prevention"><u>How to fix this / bug
+prevention</u></a></p>
+</blockquote>
+<h1 id="introduction"><strong>Introduction</strong></h1>
+<p>Hello everyone! My name is <a class="author-link" href="https://www.linkedin.com/in/ivan-buryakov/" target="_blank" rel="noopener">Ivan Buryakov</a>. I am a Senior Application
+Security Specialist, security researcher, ex-bug hunter and penetration
+tester. Below, I present my research on how React's rendering behaviour
+can potentially lead to a DoS vulnerability in modern web
+applications.</p>
+<p>Before continuing, I should say that English is not my first language
+— some parts of this write-up were formulated with AI assistance for
+clarity and phrasing. All testing, data, and findings presented here are
+my own. Some of the test rigs used in this research were also built with
+AI assistance, following my own instructions, ideas, and techniques.</p>
+<p><img src="media/image1.jpeg"
+style="width:6.27014in;height:3.52708in"
+alt="I made an 8K Firelink Shrine Wallpaper : r/darksouls" /></p>
+<h1 id="mechanism"><strong>Mechanism</strong></h1>
+<p>I would really be glad to deep-dive into the vulnerability primitive
+that I have discovered, but unfortunately, we first need to understand
+some basics of React's frontend behaviour, so let's get started.</p>
+<p>I think all of you have probably stumbled upon websites using React.
+Basically, React is a free and open-source front-end JavaScript library
+used for building interactive user interfaces (UIs) for web and native
+applications. React applications are made of components, which are
+written in JSX.</p>
+<p>Now let's take a closer look at how React changed starting from
+version 16.0.</p>
+<p>They implemented better error handling:</p>
+<blockquote>
+<p><em>Previously, runtime errors during rendering could put React in a
+broken state, producing cryptic error messages and requiring a page
+refresh to recover. To address this problem, React 16 uses a more
+resilient error-handling strategy. By default, if an error is thrown
+inside a component's render or lifecycle methods, the whole component
+tree is unmounted from the root. This prevents the display of corrupted
+data. However, it's probably not the ideal user experience.</em></p>
+</blockquote>
+<p>So, starting with React 16, an unhandled exception during rendering —
+in the absence of an Error Boundary higher up the tree — unmounts the
+entire tree, not just the component that crashed.</p>
+<p>React even gives us a solution that a front-end developer can use to
+prevent their page from crashing. It is called an Error Boundary. I
+particularly like this explanation from the official React website:</p>
+<blockquote>
+<p><em>Error boundaries are special components that capture errors
+inside their subtree and display a fallback UI in its place. Think of
+error boundaries like try-catch statements, but for React
+components.</em></p>
+</blockquote>
+<p>Or this one:</p>
+<blockquote>
+<p><em>Error boundaries are React components that <strong>catch
+JavaScript errors anywhere in their child component tree, log those
+errors, and display a fallback UI</strong> instead of the component tree
+that crashed. Error boundaries catch errors during rendering, in
+lifecycle methods, and in constructors of the whole tree below
+them.</em></p>
+</blockquote>
+<p>Let's have a look at how Error Boundaries can be implemented in React
+code.</p>
+<pre class="codeblock"><code>class ErrorBoundary extends React.Component {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return &lt;h2&gt;Something went wrong.&lt;/h2&gt;;
+    }
+    return this.props.children;
+  }
+}
+
+function Broken({ data }) {
+  const parsed = JSON.parse(data);
+  return &lt;div&gt;{parsed.user.name}&lt;/div&gt;;
+}
+
+// usage:
+&lt;ErrorBoundary&gt;
+  &lt;Broken data=&#x27;{&quot;user&quot;: null}&#x27; /&gt;
+&lt;/ErrorBoundary&gt;</code></pre>
+<p>If our frontend gets some user-controlled data like '{"user": null}'
+from our backend via JSON.parse and renders it later, the Error Boundary
+could save the rest of the page, and only this piece of code would
+display a special fallback UI with "Something went wrong".</p>
+<p>It's worth noting that the thrown exception doesn't have to come from
+your own validation logic at all — it can originate directly from the
+JavaScript engine itself enforcing its own internal invariants (e.g.
+RangeError: Invalid array length, RangeError: Maximum call stack size
+exceeded) when it encounters deeply nested or oversized user-controlled
+data. React's error-boundary mechanism doesn't distinguish between the
+two: any synchronous throw during render unmounts the tree the same way.
+We'll demonstrate this with a dedicated test rig later in this
+research.</p>
+<p>React maintainers explicitly rejected the alternative of silently
+replacing failed components with null, calling it dangerous and a
+privacy risk (see facebook/react#13045). The current behaviour —
+unmounting the entire tree up to the nearest Error Boundary is an
+intentional design choice.</p>
+<p>We'll define exactly what "rendering" means, and why errors there
+specifically bubble up to the boundary, in the next section.</p>
+<h1 id="how-does-react-render"><strong>How does React
+render?</strong></h1>
+<p>So, to understand how React does its rendering work, we should get a
+little bit closer to Fiber. Let's go through its most important parts.
+And a small hint: when I was reading this for the first time, it really
+did not land well in my head, so I ask you to treat this material as a
+theory part that may seem like a tough nut to crack!</p>
+<p>Fiber is designed to make React better suited for animations,
+layouts, and gestures. Its key feature is incremental rendering:
+breaking the rendering process into chunks and spreading them across
+multiple frames, rather than performing a single synchronous pass over
+the entire subtree (which can lead to dropped frames and wasted effort
+if a new update cancels a previous one).</p>
+<p>It uses the reconciliation and rendering phases to do its work
+properly.</p>
+<h2 id="reconciliation"><strong>1. Reconciliation</strong></h2>
+<p>Reconciliation is the process by which React determines what changes
+need to be made to the existing component tree based on a new
+description of the UI.</p>
+<p>React compares the new tree of React Elements with the previous one
+to determine:</p>
+<ul>
+<li><p>Which elements can be reused.</p></li>
+<li><p>Which elements need to be created.</p></li>
+<li><p>Which elements need to be removed.</p></li>
+<li><p>Which components require updates.</p></li>
+</ul>
+<p>During this comparison, React uses the element type and its key
+(among sibling elements).</p>
+<h2 id="rendering"><strong>2. Rendering</strong></h2>
+<p>Rendering is the process of calculating a new description of the user
+interface based on the current props and state of the components.</p>
+<p>During this process, React invokes component functions (or methods of
+class-based components), obtains React Elements, and constructs a new
+tree, which is then used for reconciliation.</p>
+<h2 id="how-this-relates-to-fiber"><strong>3. How this relates to
+Fiber</strong></h2>
+<p>Fiber is React's internal architecture, which represents each element
+in the component tree as an individual "Fiber Node".</p>
+<p>Fiber enables React to:</p>
+<ul>
+<li><p>Store information about components, their props, and their
+state.</p></li>
+<li><p>Track changes between updates.</p></li>
+<li><p>Schedule and prioritize tasks.</p></li>
+<li><p>Pause and resume work on the tree.</p></li>
+</ul>
+<h2 id="threat-model"><strong>Threat Model</strong></h2>
+<p>React DoS vulnerability can occur in any functionality within the
+application's front-end code. Therefore, there are several possible
+scenarios:</p>
+<p>1) The script receives data directly from the browser and passes it
+to sink (without any server interaction).</p>
+<p>2) The server reflects data from the HTTP request in the response.
+JavaScript on the page receives this data and passes it to the
+vulnerable operation.</p>
+<p>3) The server saves data from one request and includes it in a
+subsequent response. JavaScript processes it insecurely.</p>
+<h2 id="persistence-tiers"><strong>Persistence tiers</strong> </h2>
+<p>As some of the other most popular vulnerabilities, this attack vector
+has its own persistence tiers.</p>
+<p>There are two types of this vulnerability:</p>
+<p>1) Pure DOM based</p>
+<p>2) Reflected DOM Based<br />
+3) Stored DOM Based</p>
+<p>In my research, I discovered that the original bug, identified in
+2023, was of the "stored DOM Based" type. Therefore, I suggest we begin
+by discussing the first category of these bugs.</p>
+<p><img src="media/image2.png"
+style="width:6.26772in;height:4.18056in" /></p>
+<p>In this analysis, we focus on three scenarios: "pure" DOM-based DoS,
+reflected DOM-based DoS, and stored DOM-based DoS.</p>
+<h3 id="pure-dom-based-dos"><strong>Pure DOM based DoS</strong></h3>
+<p>Some DOM-based DoS vulnerabilities exist entirely on the client side.
+An application may retrieve data from browser-controlled sources—such as
+`location.search`, `location.hash`, or `postMessage`—and subsequently
+process it via a vulnerable operation during the React rendering
+cycle.</p>
+<p>If the supplied data triggers an unhandled exception or error, it can
+cause a specific React component, the entire page, or even the entire
+application to crash or become unresponsive.</p>
+<pre class="codeblock"><code>// Pure DOM-based: input comes from the browser itself
+function FilterList() {
+  const q = new URLSearchParams(location.search).get(&#x27;filter&#x27;);
+  const data = JSON.parse(q ?? &#x27;{}&#x27;);        // attacker-controlled via the URL
+  return &lt;List items={data.items.sort()} /&gt;; // throws if data.items is not an array
+}
+// victim opens https://app.example.com/list?filter=%7B%22items%22:5%7D — the page dies;
+// a reload without the parameter restores the app.</code></pre>
+<p>However, this scenario typically has limited impact. In most cases,
+an attacker must induce a victim to open a specially crafted URL or
+otherwise interact with a page containing the malicious data. Once the
+page is reloaded without that data, the application generally returns to
+normal operation.</p>
+<h3 id="reflected-dom-based-dos"><strong>Reflected DOM based
+DoS</strong></h3>
+<p>A similar scenario arises when an application includes ("reflects")
+data provided by a user in an HTTP request within its response.</p>
+<pre class="codeblock"><code>// Reflected: the server embeds request data into the response it serves
+// GET /search?q=&lt;attacker-controlled&gt; → the page is rendered server-side with:
+function Results({ q }) {
+  const preset = JSON.parse(q);            // reflected verbatim into the page
+  return &lt;Title text={preset.title.toUpperCase()} /&gt;; // throws if title is null
+}
+// the victim must open the crafted URL; a clean URL works fine.</code></pre>
+<p>The server processes the request and embeds the received data into
+the response, which is then read and processed by client-side
+JavaScript. If this React data is used within a vulnerable component
+during the rendering process, it can trigger an unhandled exception,
+leading to a client-side Denial of Service (DoS).</p>
+<p>Unlike a "pure" DOM-based DoS, in this scenario, the data is first
+processed on the server before being sent back to the browser.
+Nevertheless, the impact is generally limited to users who have accessed
+a specifically crafted URL or submitted a particular request.</p>
+<h3 id="stored-dom-based-dos"><strong>Stored DOM based DoS</strong></h3>
+<p>From an attacker's perspective, the most significant scenarios
+involve data that is stored and subsequently served to other users.</p>
+<pre class="codeblock"><code>// Stored: the payload is persisted server-side and served to other users
+function Comment({ comment }) {
+  const meta = JSON.parse(comment.metadata); // saved by user A, rendered for user B
+  return &lt;Badge color={meta.author.color} /&gt;; // throws for every viewer until fixed
+}
+// POST /api/comments  {&quot;metadata&quot;: &quot;not-json&quot;} → every user opening the thread
+// hits the crash; reloads do not help — the data lives on the server.</code></pre>
+<p>Web applications often allow users to submit and store content via
+HTTP requests—such as comments, messages, profile information,
+configuration settings, or other application data. An attacker can
+submit specially crafted data that is then processed and stored within
+the application's backend. When another user accesses the relevant
+feature, the application retrieves this data and passes it to the
+client-side code for processing.</p>
+<p>If the application's frontend handles such data without proper
+validation or error-handling mechanisms (such as React Error
+Boundaries), it may trigger an unhandled exception—either during the
+React rendering process or at the level of the browser engine
+itself.</p>
+<p>A critical aspect here is that the attacker does not need to provide
+a specially crafted URL to each user individually. The malicious data is
+already stored within the application and can be delivered to users
+during the normal course of using the system.</p>
+<p>Consequently, a single malicious request can affect numerous users
+who subsequently encounter the compromised content. The issue may
+persist until the problematic data is either removed or corrected. The
+impact of such an issue depends largely on where the stored data is kept
+and how widely it is used. For example, if a malicious comment appears
+only on the specific page where it was posted, the impact is limited to
+that particular feature. However, if this data is processed within a
+central control panel (dashboard) or a component that loads for all
+users, it could potentially render parts of the application
+inaccessible.</p>
+<p>For this reason, this section focuses primarily on attacks that
+leverage stored data. While scenarios involving URL-based or reflected
+input demonstrate how data controlled by the browser or returned by the
+server can reach vulnerable client-side operations, the use of stored
+data represents a far more potent attack vector, as it allows an
+adversary to affect other users.</p>
+<p>In many ways, this is similar to cache poisoning, so the impact
+depends heavily on the specific functionality affected by the
+vulnerability. If it’s a single-page blog, such a vulnerability could be
+considered critical; conversely, if the data is stored and displayed
+only for you—with no way to deliver a payload via exploit chains
+involving other vulnerabilities like CSRF or IDOR —the impact would be
+significantly lower.</p>
+<p><img src="media/image3.png"
+style="width:6.26772in;height:4.18056in" /></p>
+<h2 id="payload-delivery-methods"><strong>Payload delivery
+methods</strong></h2>
+<p>In this section, let’s briefly discuss how this vulnerability can be
+delivered to another user. The main question I’ve set for myself is
+whether we have the ability to carry out a self‑sustaining DoS attack —
+not just self (similar to self XSS).</p>
+<p>To transmit the payload, if it’s sent via an HTTP request, we can
+think about how to transmit this payload between different sources.</p>
+<p><strong>CSRF</strong></p>
+<p>I’d like to say right away that we won’t be discussing methods for
+bypassing CSRF protection here; we’ll just outline possible attack
+vectors.</p>
+<p>So, CSRF can indeed help us in the case where a stored DOM‑based DoS
+attack is executed in the context of our user/tenant, and its
+consequences do not affect other users in any way. To spread the attack,
+we can use CSRF to force the victim to perform a certain action that
+will lead to a DoS attack.</p>
+<p>It should be noted that modern applications are often reliably
+protected against CSRF, and you will likely have to look for methods to
+bypass the built‑in protection features.</p>
+<p><strong>IDOR</strong></p>
+<p>Sometimes you may have the ability not only to view someone else’s
+object by its identifier but also to modify it. If this causes the
+application to crash (for example, when the name is changed to null),
+this can be used as another way to deliver the payload.</p>
+<p><strong>Cache poisoning in reflected type</strong></p>
+<p>All these vectors listed above belonged to the stored type of
+vulnerability, in fact, in theory, we can try to make the reflected DoS
+stored. For example:</p>
+<p>Let’s consider a news website that provides a search function at the
+/search address. The application displays user‑controlled query
+parameters in its HTTP response, which is subsequently processed by the
+JavaScript interface during the React rendering stage.</p>
+<p>The attacker discovers that one of the parameters is not included in
+the cache key. By sending a specially crafted request containing
+malicious payload information, the attacker forces the CDN or reverse
+proxy server to cache a response containing this payload
+information.</p>
+<p>When other users gain access to the search functions, they receive an
+erroneous response from the shared cache. The interface processes the
+reflected data and triggers an unhandled exception during React
+rendering, which leads to an abnormal termination of the search
+page.</p>
+<p>Although users can still navigate to other sections of the website,
+the search function remains unavailable to subsequent visitors until the
+infected entry in the cache expires or is manually deleted.</p>
+<p>This effectively transforms a reflected DOM-based DoS
+vulnerability—which typically requires each victim to visit a specially
+crafted URL—into a cache-based attack affecting multiple users accessing
+the same application functionality.</p>
+<h1 id="section"></h1>
+<h1 id="section-1"></h1>
+<h1 id="real-world-application-impact"><strong>Real-world application
+impact</strong></h1>
+<p>By now, we are already familiar with React's rendering workflow,
+Error Boundaries and the main idea behind this whole thing called React.
+So, in this section I am going to show you how this behavior could lead
+to DoS vulnerabilities that crash the website we attack.</p>
+<p>Our main theory is that sometimes we can encounter websites that
+handle user input which is not properly validated. This input can simply
+be stored by the application's backend and later parsed by the frontend,
+or there can be another case where the server receives data in one
+request, saves it, returns it in another subsequent response, and there
+the client script processes it insecurely. But for now, let's keep our
+eye on the first case, because we will dig a little deeper into this
+later.</p>
+<p>First things first, let's confirm our theory on our AI-built staging
+website. Before I show you attacks on real websites, we need to verify
+that our theory works and that this behavior is valid for this
+research.</p>
+<h2 id="bench-test-with-bare-react"><strong>Bench test with bare
+React</strong></h2>
+<p>Stand: default Vite + React scaffold (npm create vite@latest app --
+--template react), no config changes, no Error Boundary, no try/catch
+anywhere. react/react-dom pinned to exactly 19.2.8 in package.json.</p>
+<p>App.jsx — the entire app:</p>
+<pre class="codeblock"><code>function DataView({ raw }) {
+  const data = JSON.parse(raw)
+  return &lt;div&gt;{data.user.name}&lt;/div&gt;
+}
+
+function App() {
+  const [value, setValue] = useState(&#x27;{&quot;user&quot;:{&quot;name&quot;:&quot;Alice&quot;}}&#x27;)
+  return (
+    &lt;&gt;
+      &lt;input type=&quot;text&quot; value={value} onChange={(e) =&gt; setValue(e.target.value)} /&gt;
+      &lt;DataView raw={value} /&gt;
+    &lt;/&gt;
+  )
+}</code></pre>
+<p>DataView treats the input's text as if it were a structure from the
+backend (JSON.parse + data.user.name), with zero validation — matching
+how a lot of real "paste an API response / config / JWT payload" UIs are
+actually written.</p>
+<h2 id="methodology"><strong>Methodology</strong></h2>
+<p>If you want to see it in an actual browser: npm install &amp;&amp;
+npm run dev, open the page, and paste the same three values into the
+input — the behaviour should match what's below (React's
+uncaught-render-error handling is the same in a real DOM).</p>
+<p>To rerun crash-test.cjs itself: it needs esbuild and jsdom, which are
+deliberately <strong>not</strong> in package.json (kept out so the
+shipped app's dependency tree stays exactly react + react-dom + the
+default Vite tooling, per spec). Run npm install --no-save esbuild jsdom
+once, then node crash-test.cjs "&lt;label&gt;" '&lt;json value&gt;'.</p>
+<h2 id="case-1-user-null-valid-json-null-property-access"><strong>Case 1
+— {"user": null} (valid JSON, null property access)</strong></h2>
+<p>Typing this over the default value causes DataView to evaluate
+null.name.</p>
+<p><strong>Console output (both fired):</strong></p>
+<pre class="codeblock"><code>TypeError: Cannot read properties of null (reading &#x27;name&#x27;)
+    at DataView (App.jsx:...)
+    at ... react-dom-client.development.js internals ...
+
+An error occurred in the &lt;DataView&gt; component.
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://react.dev/link/error-boundaries to learn more about error boundaries.</code></pre>
+<p>(The second block is React's own dev-mode console.warn, printed in
+addition to the raw thrown TypeError — in an actual browser DevTools
+console this shows as a red "Uncaught TypeError" with the same stack,
+plus React's warning underneath.)</p>
+<p><strong>DOM after the crash:</strong> container.innerHTML is an empty
+string. The #root element itself is still present in &lt;body&gt; (React
+didn't remove its own mount point), but it has zero children — the
+entire tree, including the &lt;input&gt; the user was just typing into,
+is gone. Visually, in a browser this is a plain white page: no input, no
+error message, nothing — the classic "white screen".</p>
+<h2
+id="case-2-malformed-json-syntax-user-name-object-object"><strong>Case 2
+— malformed JSON syntax ({"user": {"name": [object
+Object]}})</strong></h2>
+<p>This isn't valid JSON at all ([object Object] isn't quoted), so it
+fails inside JSON.parse itself, before data.user.name is ever
+reached.</p>
+<p><strong>Console output:</strong></p>
+<pre class="codeblock"><code>SyntaxError: Unexpected token &#x27;o&#x27;, ...&quot;{&quot;name&quot;: [object Obj&quot;... is not valid JSON
+    at JSON.parse (&lt;anonymous&gt;)
+    at DataView (App.jsx:...)
+    ...
+
+An error occurred in the &lt;DataView&gt; component.
+Consider adding an error boundary to your tree to customize error handling behavior.</code></pre>
+<p><strong>DOM after the crash:</strong> identical to Case 1 —
+container.innerHTML empty, #root present but childless. Same
+white-screen outcome, different exception type/message.</p>
+<h2 id="summary"><strong>Summary</strong></h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 7%" />
+<col style="width: 42%" />
+<col style="width: 24%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>Input</strong></th>
+<th><strong>Throws?</strong></th>
+<th><strong>Error</strong></th>
+<th><strong>DOM after</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>{"user": null}</td>
+<td>yes</td>
+<td>TypeError: Cannot read properties of null (reading 'name')</td>
+<td>empty, #root present but childless</td>
+</tr>
+<tr class="even">
+<td>{"user": {"name": [object Object]}}</td>
+<td>yes</td>
+<td>SyntaxError from JSON.parse</td>
+<td>empty, #root present but childless</td>
+</tr>
+</tbody>
+</table>
+<p>Both crashing cases confirm the documented React 16+ default: an
+uncaught error during render, with no Error Boundary anywhere in the
+tree, unmounts the <strong>entire</strong> root — not just the failing
+component. One malformed keystroke in a single unvalidated input takes
+down the whole page, &lt;input&gt; included, with no way to recover
+short of a full reload. #root staying in the DOM but empty is the
+mechanism behind the "white screen of death" people associate with this
+class of bug — it's not that the page fails to load, it's that React
+tore down everything it had already rendered and put nothing back,
+because nothing told it what to put back.</p>
+<h1
+id="the-first-react-based-dos-vulnerability-i-found-2023"><strong>The
+first React-based DoS vulnerability I found (2023)</strong></h1>
+<h2 id="real-world-precedent-2023"><strong>Real-world precedent
+(2023)</strong></h2>
+<p>Before diving into more sophisticated browser-level mechanics, it's
+worth noting that this isn't a purely theoretical attack surface — the
+trigger for this entire line of research was a bug found in production
+back in 2023, when I was given the task of conducting a whitebox
+penetration test of the web application shown further below.</p>
+<p>At the time, the issue was reported simply as "unrestricted preset
+upload" — the service let users save an arbitrary number of "presets"
+which were show in a common for all users tenant, and nothing on the
+server validated the shape or size of the JSON body being saved.
+Tampering with the structure of that JSON (originally just fuzzing it
+through Burp's active scanner, with no deeper analysis at the time) was
+enough to reliably crash the client for the user who uploaded it — and,
+since presets were shareable within a group, for anyone else who opened
+the same link. In practice, this meant that a user could unintentionally
+(or deliberately) render the application unusable not just for
+themselves, but for their entire team, by sharing a link to a single
+malformed preset.</p>
+<p>At the time, the root cause wasn't well understood — the recommended
+fix was straightforward input/size validation, and the underlying "why
+does a malformed JSON structure crash the whole client" question was
+left unanswered until I saw the merge request developers made to fix it,
+and it contained error boundaries. Revisiting it years later with a
+better understanding of React's render-phase error handling and the
+engine-level behavior of JSON.parse/JSON.stringify/structuredClone on
+deeply nested structures (see below), it's clear this was an instance of
+the exact same class of bug this report documents: an unvalidated,
+attacker-controlled JSON payload reaching an unsafe sink during render,
+with no Error Boundary to contain the blast radius.</p>
+<p><strong>Vulnerable endpoint:</strong> POST <a
+href="https://hidden.com/x/api/v1/preset/"><u>https://hidden.com/x/api/v1/preset/</u></a></p>
+<p><strong>Vulnerable parameter:</strong> <em>SelectedAggregationID with
+a null value.</em></p>
+<p><img src="media/image4.png"
+style="width:6.25in;height:1.94792in"
+alt="Figure 1. The preset endpoint accepts an arbitrary, unvalidated JSON body: POST /api/v1/preset/ in Burp Suite returns 201 Created and persists the payload server-side." /></p>
+<blockquote>
+<p><strong>Figure 1.</strong> <em>The preset endpoint accepts an
+arbitrary, unvalidated JSON body: POST /api/v1/preset/ in Burp Suite
+returns 201 Created and persists the payload server-side.</em></p>
+</blockquote>
+<p>After the preset was stored and the user's frontend parsed it, the
+app crashed, and because it was stored data, the user had no chance to
+fix it by themselves.</p>
+<p><img src="media/image5.png"
+style="width:6.25in;height:2.47917in"
+alt="Figure 2. Persistent client-side DoS: every load of the poisoned preset collapses the whole app into a generic error page, with no way for the victim to recover from the UI." /></p>
+<blockquote>
+<p><strong>Figure 2.</strong> <em>Persistent client-side DoS: every load
+of the poisoned preset collapses the whole app into a generic error
+page, with no way for the victim to recover from the UI.</em></p>
+</blockquote>
+<p>It says: "An error 40c306211c7b415586a099af8132f300 occurred. Try
+reloading the page, and if the error repeats, please report it to the
+developers."</p>
+<p><strong>What made it exploitable in practice:</strong></p>
+<ul>
+<li><p>No size limit per preset, no cumulative size limit per
+user.</p></li>
+<li><p>No structural validation on the JSON body — any shape was
+accepted and persisted.</p></li>
+<li><p>Presets were shareable by link, turning a single client-side
+crash into a group-wide DoS: trigger the crash once, send the link, and
+anyone who opens it hits the same failure.</p></li>
+</ul>
+<p>This is the practical motivation for the rest of this research: the
+same failure mode — unsafe client-side handling of deeply nested or
+malformed JSON — isn't a contrived lab scenario that we asked AI to
+build, as before; it's a bug class that has already caused real
+outages.</p>
+<h2 id="the-actual-fix"><strong>The actual fix</strong></h2>
+<p>The remediation that shipped wasn't just input validation — the team
+also went further and addressed the underlying class of bug directly: a
+React Error Boundary (getDerivedStateFromError + componentDidCatch) was
+added around each of the independently rendered pieces of a preset (its
+preview card, its charts, and its map), each with its own small fallback
+UI instead of a blank screen. Before this fix, a single bad value
+anywhere in the data was enough to crash the entire render tree.</p>
+<h1
+id="browser-based-attack-mechanism-crashing-react-based-apps-via-v8-exceptions"><strong>Browser-based
+attack mechanism: crashing React-based apps via V8
+exceptions</strong></h1>
+<p>So far, we have only seen examples of how exceptions in an
+application's frontend code lead to DoS, because React tears down our
+render tree until it finds an Error Boundary. However, what if we don't
+need this exception to be raised by the application's frontend? What if
+we can cause a crash by making the browser engine throw an
+exception?</p>
+<p>When I first thought about that, I was heavily inspired by
+PortSwigger's prototype pollution attacks on browser APIs, so I used to
+think of it more as a sophisticated vector.</p>
+<p>In the previous cases, the result arises from the application logic:
+some value being null is a TypeError thrown by JavaScript. This error
+implies that the developer hasn't validated the data.</p>
+<p>Here, we don't touch the application logic at all. JSON.stringify is
+a built-in V8 function, and we simply pass data there in such a way as
+to use the logic we need within the recursion (C++ at the engine level,
+not the application's JavaScript code). In this case, RangeError:
+Maximum call stack size exceeded — the browser itself couldn't handle
+this data; it is not the application's error during validation.</p>
+<p>Let's take a closer look at how JSON.stringify is structured.</p>
+<p>In the V8 JavaScript engine (used in Chrome, Node.js, and other
+environments), JSON.stringify() is a built-in method that converts
+(serializes) JavaScript objects, arrays, or primitive values into a
+JSON-formatted text string.</p>
+<p>It is usually needed because it allows you to store data in
+localStorage, transmit objects over the network (for example, in the
+body of a fetch request), or log them.</p>
+<p>Now let's talk more about the trigger. Before we continue, I should
+say that to master this behavior I used a special test rig (written by
+AI following my instructions), so it is not yet demonstrated on a real
+website.</p>
+<h2
+id="json.stringify-as-a-render-phase-dos-sink"><strong>JSON.stringify as
+a render-phase DoS sink</strong></h2>
+<h3 id="the-sink"><strong>The sink</strong></h3>
+<p>Imagine that the frontend code of our web application uses this debug
+view function to render some kind of data that is serialized via
+JSON.stringify.</p>
+<p>Example code might look like this:</p>
+<pre class="codeblock"><code>function DebugView({ data }) {
+  return &lt;pre&gt;{JSON.stringify(data, null, 2)}&lt;/pre&gt;
+}</code></pre>
+<p>Here, the data is a deeply nested object built using a loop rather
+than recursion, so the construction itself cannot be a bottleneck.</p>
+<blockquote>
+<p><strong>Note:</strong> The object is constructed iteratively using a
+for loop rather than recursive function calls. This ensures that the
+observed RangeError comes specifically from JSON.stringify(), and that
+object creation is not a source of stack exhaustion.</p>
+<p>let obj = 1</p>
+<p>for (let i = 0; i &lt; N; i++) obj = { "0": obj }</p>
+</blockquote>
+<p>Past a certain depth, rendering this component throws RangeError:
+Maximum call stack size exceeded — synchronously, inside React's render
+phase. Same failure class as the null/invalid-JSON cases documented
+earlier in this research, just a different sink: here the crash comes
+from the <strong>engine's own</strong> serialization code, not from
+application logic failing to validate its input.</p>
+<h3 id="what-we-measured"><strong>What we measured</strong></h3>
+<p>Using a real react-dom (19.2.8) render harness (jsdom + esbuild, a
+fresh process per depth, binary search for the exact threshold at which
+React gives us a RangeError exception):</p>
+<table>
+<colgroup>
+<col style="width: 22%" />
+<col style="width: 22%" />
+<col style="width: 17%" />
+<col style="width: 37%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>Key type</strong></th>
+<th><strong>Max safe depth</strong></th>
+<th><strong>Crashes at</strong></th>
+<th><strong>Payload size at threshold</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Numeric ("0")</td>
+<td>1,955</td>
+<td>1,956</td>
+<td>~11.7 KB</td>
+</tr>
+<tr class="even">
+<td>Non-numeric ("a")</td>
+<td>3,648</td>
+<td>3,650</td>
+<td>~21.9 KB</td>
+</tr>
+</tbody>
+</table>
+<p>Both numbers hold whether or not JSON.stringify is called with
+pretty-printing (null, 2) — removing the indent argument doesn't move
+the threshold by a single level in either key configuration. This means
+the crash does not take place just because we pass the third argument,
+as in JSON.stringify(data, null, 2). The only variable that matters is
+key type.</p>
+<h3 id="impact"><strong>Impact</strong></h3>
+<p>This crash is indistinguishable from the null/invalid-JSON cases: it
+is thrown synchronously during render, takes down the entire tree if
+there's no Error Boundary (innerHTML ends up empty), and is caught
+cleanly by a plain getDerivedStateFromError/componentDidCatch boundary,
+which renders its fallback UI instead.</p>
+<h3 id="why-numeric-keys-specifically"><strong>Why numeric keys
+specifically</strong></h3>
+<p>To understand this, we should take a look at documented V8 behaviour.
+Let's try to understand the C++ source code in <a
+href="https://github.com/v8/v8/blob/main/src/json/json-stringifier.cc"><u>json-stringifier.cc</u></a>
+(the JSON.stringify logic).</p>
+<p><img src="media/image6.png"
+style="width:4.13542in;height:5.41667in"
+alt="Figure 3. Inside V8&#39;s JSON.stringify: the decision tree between the iterative fast path (Continuation Stack) and the recursive generic path that ends in a stack-limit check and RangeError." /></p>
+<blockquote>
+<p><strong>Figure 3.</strong> <em>Inside V8's JSON.stringify: the
+decision tree between the iterative fast path (Continuation Stack) and
+the recursive generic path that ends in a stack-limit check and
+RangeError.</em></p>
+</blockquote>
+<p>V8 keeps two code paths for serializing an object:</p>
+<ul>
+<li><p>a <strong>fast path</strong>, which walks the object's own
+property descriptors directly;</p></li>
+<li><p>a <strong>slow/generic path</strong>, which goes through a more
+general (and more expensive, per stack frame) property-lookup
+mechanism.</p></li>
+</ul>
+<ol type="1">
+<li><p>The JSON.stringify(value, replacer, space) method accepts three
+arguments. In our case, value represents user-controlled data.</p></li>
+<li><p>Checking for the "Fast Path": V8 checks whether the replacer and
+space arguments are provided. If either is present, V8 abandons the
+"Fast Path" and switches to the "Generic Path".</p></li>
+<li><p>Object validation: if the "Fast Path" is viable, V8 determines
+whether the objects can be serialized using an optimized implementation.
+Objects must meet several criteria:</p>
+<ul>
+<li><p>No indexed properties (e.g., "0", "1").</p></li>
+<li><p>No custom toJSON() methods.</p></li>
+<li><p>A standard object structure and a supported internal
+representation.</p></li>
+<li><p>No unsupported property configurations or other features that
+require special handling.</p></li>
+</ul></li>
+<li><p>"Fast Path": if all objects meet these requirements, V8 employs
+an iterative serialization algorithm that utilizes a "Continuation
+Stack".</p></li>
+<li><p>"Generic Path": if an object fails to meet the requirements, V8
+switches to a generic serialization mechanism, which uses recursive
+calls and monitors the native stack limit.</p></li>
+<li><p>Stack overflow: if the stack limit is exceeded, V8 throws a
+RangeError exception.</p></li>
+</ol>
+<p>For our research, the "Generic Path" is of particular interest, as
+deeply nested, user-controlled objects can lead to the exhaustion of the
+native stack during the serialization process.</p>
+<p>The decision is made by CanFastSerializeJSObject, which checks
+whether the object has any array-index-like keys ("0", "1", ...). V8
+stores those in a separate internal backing store (elements) from
+ordinary named properties — any object with one is forced onto the slow
+path.</p>
+<p>The stack overflow appears to occur during recursive serialization in
+V8's Generic Path. The exact reason why index-like keys result in a
+significantly lower nesting threshold remains unclear.</p>
+<blockquote>
+<p><strong>A note: the engine version matters.</strong> Our initial
+threshold values (1956 / 3650) were measured using V8 12.4 (Node 22).
+Re-testing on the current V8 build (Chrome 156) reveals that things have
+changed: it appears that V8 has since introduced a separate, iterative,
+and safe "fast path" for JSON.stringify calls — specifically when no
+indentation (whitespace) argument is provided and the object contains
+non-numeric keys. This particular configuration no longer triggers a
+crash (tested up to 3,000,000 levels deep). However, providing an
+indentation argument (e.g., null, 2) or using numeric keys still forces
+the execution of the vulnerable recursive path, resulting in a crash.
+With numeric keys, the crash occurs regardless of the indentation; with
+non-numeric keys, it only occurs when formatted output is requested. The
+exact threshold for these vulnerable configurations can vary slightly
+between runs (as the stack depth at the time of the call is not
+perfectly deterministic), so we express it as an approximate range
+rather than a single, precise value for <em>N</em>. In short: it is
+version-dependent — always specify the V8/engine version for which a
+given threshold was measured.</p>
+</blockquote>
+<h3 id="does-this-hold-across-engines"><strong>Does this hold across
+engines?</strong></h3>
+<p>Partially — and we're explicit about where our evidence runs out.</p>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 26%" />
+<col style="width: 17%" />
+<col style="width: 27%" />
+<col style="width: 28%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>Engine</strong></th>
+<th><strong>Stringify recursion</strong></th>
+<th><strong>Overflow check</strong></th>
+<th><strong>What happens at the limit</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>V8 (Chrome, Node)</td>
+<td>always native-stack recursive</td>
+<td>live, reactive</td>
+<td>RangeError, no fallback</td>
+</tr>
+<tr class="even">
+<td>SpiderMonkey (Firefox)</td>
+<td>always native-stack recursive</td>
+<td>live, same mechanism as V8</td>
+<td>InternalError (RangeError equivalent)</td>
+</tr>
+<tr class="odd">
+<td>JavaScriptCore generic path (Safari)</td>
+<td>deliberately iterative (heap-backed)</td>
+<td>fixed cap of 40,000, unrelated to real stack</td>
+<td>controlled throw</td>
+</tr>
+<tr class="even">
+<td>JavaScriptCore fast path (Safari, non-numeric keys only)</td>
+<td>native-stack recursive</td>
+<td>one-time heuristic buffer-size estimate, not a live check</td>
+<td>authors' own comment: can crash on the stack guard page if the
+estimate is wrong</td>
+</tr>
+</tbody>
+</table>
+<p>Live testing (across Node, jsdom + React, and a real browser)
+confirmed this crash in Chrome, Chromium, and Firefox — a clean,
+immediate white-screen failure. Safari instead hung, with the UI
+becoming unresponsive rather than throwing cleanly. That tracks with the
+table above: Safari's numeric-key path <em>should</em>, by its own
+source code, land on the generic (safe, 40,000-deep) path — so our hang
+at a much shallower depth doesn't have a confirmed explanation from
+source alone. We did find a near-identical historical WebKit bug
+(#143511, "JSON.stringify should throw stack overflow error", open
+2015–2020) where a WebKit engineer explicitly noted that other engines
+"may have placed an artificial lower bound on the depth... so that they
+can throw a stack overflow error even though the real stack never
+overflowed" — consistent with what we observed, but not a confirmed root
+cause for the exact numeric-key case. We're flagging this as an open
+question rather than filling the gap with a plausible-sounding
+guess.</p>
+<h3 id="why-this-is-cool"><strong>Why this is cool</strong></h3>
+<p>Depth threshold values in the thousands correspond to a payload on
+the order of tens of kilobytes (for this object shape, the size in bytes
+is approximately 6N + 1) — that fits well within typical limits for URL
+lengths and request body sizes. This particular configuration is compact
+enough to be of practical significance.</p>
+<p><img src="media/image7.jpeg"
+style="width:6.27014in;height:3.52708in"
+alt="YOU DIED (HD) - YouTube" /></p>
+<h1
+id="how-widespread-is-this-mass-scanning-open-source-react-applications"><strong>How
+widespread is this? Mass-scanning open-source React
+applications</strong></h1>
+<p>So far, every case in this research was either a lab bench or a
+single application taken apart by hand. The main next question is
+whether this type of a bug is widespread or I just got lucky twice. To
+prove I am not wrong I decided to built a small AST scanner and ran it
+across 35 open-source React applications in three rounds: first a
+purposive sample of apps with rich data flows (dashboards, surveys,
+admin panels, chat UIs), then the remainder of the popular OSS
+dashboards, and finally a set of self-hosted applications chosen for one
+property: content created by user A is rendered by user B by design
+(support chat, shared BI, low-code app builders, CMS, kanban). If the
+stored variant of this bug class exists in the wild, it should exist
+there.</p>
+<h2 id="the-scanner"><strong>The scanner</strong></h2>
+<p>The scanner is a Node.js tool built on @babel/parser and
+@babel/traverse (~700 lines, written from scratch for this research). It
+parses every JS/TS source file in a repository (excluding tests, build
+output and vendored code) and looks for three families of
+throw-sites: <a class="sc-btn" href="https://github.com/Shitcontrol666/react-render-phase-dos-scanner" target="_blank" rel="noopener">△ Scanner source — GitHub</a></p>
+<table>
+<colgroup>
+<col style="width: 21%" />
+<col style="width: 46%" />
+<col style="width: 32%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>Category</strong></th>
+<th><strong>Pattern</strong></th>
+<th><strong>Exception at the other end</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>P1</td>
+<td>JSON.parse(&lt;dynamic value&gt;) in render path</td>
+<td>SyntaxError</td>
+</tr>
+<tr class="even">
+<td>P2</td>
+<td>JSON.stringify(&lt;dynamic value&gt;) in render path</td>
+<td>TypeError / RangeError (deep structures, per the V8 section)</td>
+</tr>
+<tr class="odd">
+<td>P3-linked</td>
+<td>property chain rooted at a JSON.parse result</td>
+<td>TypeError (null/undefined access)</td>
+</tr>
+<tr class="even">
+<td>P3-raw</td>
+<td>deep unguarded member chains (3+ hops) in render path</td>
+<td>TypeError (low precision, counted separately)</td>
+</tr>
+</tbody>
+</table>
+<p>The challenge I faced when writing a working scanner was that it was
+designed to identify the relevant section of vulnerable code with
+minimal false positives, but the code itself can behave differently in
+different situations — for example, if the same json.parse is called
+during rendering (React crashes) or after rendering (an error appears in
+the developer console).<br />
+Therefore, the Scanner can only see the code text, so it determines the
+“render path” heuristically:<br />
+1)the bodies of functional components and use*-hooks are executed on
+every render;<br />
+2)For classes — render() + lifecycle + methods accessible from them via
+this.method() inside the class;<br />
+3)module functions referenced in points 1–2 — one hop (helper → helper2
+is no longer traceable).</p>
+<p>Cross-module data flow is explicitly out of scope. For every
+candidate the scanner records available guards (enclosing try/catch,
+optional chaining, &amp;&amp;-style null guards) and repo-level Error
+Boundary usage.</p>
+<h2 id="the-sample-and-the-raw-numbers"><strong>The sample and the raw
+numbers</strong></h2>
+<p>Thirty-five repositories, scanned at their current main branches:
+193,150 files parsed (99.97% cleanly), 72,957 function components/hooks
+and 701 class components identified. The table shows the raw density of
+the primitive:table shows the raw density of the primitive:</p>
+<table>
+<colgroup>
+<col style="width: 28%" />
+<col style="width: 23%" />
+<col style="width: 23%" />
+<col style="width: 23%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>Project</strong></th>
+<th><strong>Files scanned</strong></th>
+<th><strong>P1 (render-path JSON.parse)</strong></th>
+<th><strong>P1 unguarded</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>medusa</td>
+<td>10,698</td>
+<td>116</td>
+<td>116</td>
+</tr>
+<tr class="even">
+<td>ToolJet</td>
+<td>5,439</td>
+<td>47</td>
+<td>27</td>
+</tr>
+<tr class="odd">
+<td>superset</td>
+<td>2,622</td>
+<td>37</td>
+<td>15</td>
+</tr>
+<tr class="even">
+<td>grafana</td>
+<td>6,858</td>
+<td>35</td>
+<td>14</td>
+</tr>
+<tr class="odd">
+<td>LibreChat</td>
+<td>4,284</td>
+<td>33</td>
+<td>14</td>
+</tr>
+<tr class="even">
+<td>supabase</td>
+<td>7,714</td>
+<td>34</td>
+<td>12</td>
+</tr>
+<tr class="odd">
+<td>posthog</td>
+<td>19,455</td>
+<td>33</td>
+<td>11</td>
+</tr>
+<tr class="even">
+<td>formbricks</td>
+<td>3,880</td>
+<td>12</td>
+<td>10</td>
+</tr>
+<tr class="odd">
+<td>mattermost</td>
+<td>3,459</td>
+<td>12</td>
+<td>10</td>
+</tr>
+<tr class="even">
+<td>sentry</td>
+<td>7,490</td>
+<td>12</td>
+<td>8</td>
+</tr>
+<tr class="odd">
+<td>novu</td>
+<td>8,911</td>
+<td>17</td>
+<td>7</td>
+</tr>
+<tr class="even">
+<td>react-admin</td>
+<td>1,142</td>
+<td>5</td>
+<td>4</td>
+</tr>
+<tr class="odd">
+<td>appsmith</td>
+<td>5,083</td>
+<td>7</td>
+<td>3</td>
+</tr>
+<tr class="even">
+<td>cal.com</td>
+<td>4,491</td>
+<td>5</td>
+<td>3</td>
+</tr>
+<tr class="odd">
+<td>twenty</td>
+<td>30,048</td>
+<td>11</td>
+<td>3</td>
+</tr>
+<tr class="even">
+<td>documenso</td>
+<td>2,122</td>
+<td>15</td>
+<td>2</td>
+</tr>
+<tr class="odd">
+<td>metabase</td>
+<td>9,446</td>
+<td>7</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>nocodb</td>
+<td>2,322</td>
+<td>11</td>
+<td>2</td>
+</tr>
+<tr class="odd">
+<td>payload</td>
+<td>5,343</td>
+<td>6</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>chatwoot</td>
+<td>688</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td>lobe-chat</td>
+<td>15,724</td>
+<td>8</td>
+<td>1</td>
+</tr>
+<tr class="even">
+<td>outline</td>
+<td>2,057</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td>excalidraw</td>
+<td>555</td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td>strapi</td>
+<td>3,773</td>
+<td>3</td>
+<td>0</td>
+</tr>
+<tr class="odd">
+<td>budibase</td>
+<td>2,055</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td>directus</td>
+<td>2,153</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr class="odd">
+<td>planka</td>
+<td>1,212</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td>umami</td>
+<td>1,265</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr class="odd">
+<td>typebot-io</td>
+<td>2,059</td>
+<td>10</td>
+<td>6</td>
+</tr>
+<tr class="even">
+<td>docuseal</td>
+<td>90</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr class="odd">
+<td>infisical</td>
+<td>8,867</td>
+<td>28</td>
+<td>4</td>
+</tr>
+<tr class="even">
+<td>focalboard</td>
+<td>399</td>
+<td>3</td>
+<td>3</td>
+</tr>
+<tr class="odd">
+<td>openreplay</td>
+<td>2,546</td>
+<td>13</td>
+<td>1</td>
+</tr>
+<tr class="even">
+<td>formio</td>
+<td>227</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr class="odd">
+<td>rocket-chat</td>
+<td>8,673</td>
+<td>6</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td><strong>Total (35 repos)</strong></td>
+<td><strong>193,150</strong></td>
+<td><strong>529</strong></td>
+<td><strong>284</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Two numbers matter. 529 render-path JSON.parse sites — roughly 1.4
+per 500 scanned files. 284 of them have no try/catch anywhere above —
+the ones that would actually throw into React’s render phase, which is
+of interest to us.</p>
+<h2 id="findings-ranked-by-impact-in-open-source-apps"><strong>Findings,
+ranked by impact in Open Source apps</strong></h2>
+<p>The table presents four cases described during the study. The
+following sections provide a description of the errors, methods for
+reproducing them, the current level of danger, and ways to eliminate
+them for each case.</p>
+<table>
+<colgroup>
+<col style="width: 5%" />
+<col style="width: 18%" />
+<col style="width: 26%" />
+<col style="width: 25%" />
+<col style="width: 23%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>#</strong></th>
+<th><strong>Case</strong></th>
+<th><strong>Delivery</strong></th>
+<th><strong>Blast radius</strong></th>
+<th><strong>Persistence / severity</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>Excalidraw</td>
+<td>self (localStorage write)</td>
+<td>whole app — the boundary’s own fallback crashes</td>
+<td>every load until storage cleared — low</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>Medusa admin</td>
+<td>reflected (crafted link to an admin)</td>
+<td>one route (error state), shell alive</td>
+<td>URL-bound, instantly recoverable — info</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>ToolJet</td>
+<td>stored (one authenticated PUT per datasource)</td>
+<td>whole App Builder per affected app, for every editor</td>
+<td>replays on every load until repaired via API/DB — medium</td>
+</tr>
+</tbody>
+</table>
+<h3 id="tier-1-self-dos-excalidraw-low"><strong>Tier 1 — Self-DoS:
+Excalidraw (low)</strong></h3>
+<p><strong>The Vulnerability:</strong> Excalidraw stores the state of
+its application in "localStorage" ("excalidraw-state"). During recovery,
+"restoreAppState()" copies the values for the recognized fields without
+any verification.</p>
+<p>Setting the `selectedElementIds` value to `null` is sufficient to
+crash the application, since the rendering logic waits for the object
+and then calls `Object.keys()` for it.</p>
+<p>Due to the Boundary error, the application cannot be restored because
+its backup user interface depends on the Jotai provider located inside
+the boundary, which makes it unavailable when the backup option is
+displayed.</p>
+<p>As a result, the entire React root directory becomes unusable. The
+app can't even display its own error screen.</p>
+<p><strong>Reproduction:</strong><br />
+1) Open the app<br />
+2) Open DevTools and write in your console
+localStorage.setItem(“excalidraw-state”,
+JSON.stringify({selectedElementIds: null}));<br />
+3) reload — the page is blank on every subsequent load;<br />
+4) recovery requires removing the key manually. Verified on a production
+build; control payloads (a string value, malformed JSON, an empty
+object) do not crash.</p>
+<p><strong>Current impact:</strong> self-DoS — a persistent white screen
+for the user who stores the payload (or anyone with script access on the
+origin, who would not need this bug). There is no in-app recovery path
+because the error screen itself is broken.</p>
+<p><strong>Remediation:</strong> normalize object-typed appState fields
+during restore (as Excalidraw already does for
+colorTopPicks/fontTopPicks); make the Error Boundary fallback
+independent of the app’s i18n/context infrastructure.</p>
+<p><img src="media/image8.png"
+style="width:6.26772in;height:7.09108in" /></p>
+<blockquote>
+<p><strong>Figure 4.</strong> <em>Excalidraw production build, before
+and after: the working canvas (top) and the same page after
+localStorage["excalidraw-state"] = {"selectedElementIds": null} and a
+reload (bottom) — #root is present but empty, the entire tree including
+the boundary fallback is gone.</em></p>
+</blockquote>
+<h3 id="tier-2-reflected-dom-based-dos-medusa-admin-info"><strong>Tier 2
+— Reflected DOM-based DoS: Medusa admin (info)</strong></h3>
+<p><strong>The vulnerability: Medusa’s admin dashboard parses URL query
+parameters with JSON.parse during render. A copy-pasted snippet appears
+across 42+ files (core and first-party plugins; 116 unguarded
+render-path parses total in the repository):</strong></p>
+<pre class="codeblock"><code>const queryObject = useQueryParams(
+  [&quot;q&quot;, &quot;offset&quot;, &quot;customer_id&quot;, &quot;created_at&quot;, &quot;updated_at&quot;],
+  prefix
+);
+const { offset, created_at, updated_at, customer_id, ...rest } = queryObject;
+
+const searchParams = {
+  limit: pageSize,
+  offset: offset ? Number(offset) : 0,
+  created_at: created_at ? JSON.parse(created_at) : undefined,  // ← URL, unguarded, in a hook = render phase
+  updated_at: updated_at ? JSON.parse(updated_at) : undefined,
+  customer_id: customer_id ? JSON.parse(customer_id) : undefined,
+  ...
+};</code></pre>
+<p>useQueryParams is 24 lines on top of React Router’s useSearchParams()
+— the input is strictly window.location.search, parsed synchronously
+during render, before any network call.</p>
+<p><strong>Reproduction:</strong> on the unmodified dashboard code, open
+/orders?created_at=x — the route throws “SyntaxError: Unexpected token
+‘x’, ‘x’ is not valid JSON” during render (at useOrderTableQuery) and is
+replaced by its error state, while the admin shell (sidebar, navigation)
+keeps working. The same URL with valid JSON
+(​?created_at={“$gte”:“2024-01-01”}) works normally — the control closes
+the chain.</p>
+<p><strong>Current impact:</strong> reflected and link-deliverable (send
+an admin a “filter preset” link in a support ticket or chat), but
+route-bounded and instantly recoverable by editing the URL.</p>
+<p><strong>Remediation:</strong> centralize filter parsing in
+useQueryParams with a safe-parse fallback — one place instead of 42
+copies of the same snippet.</p>
+<p><img src="media/image9.png"
+style="width:6.26772in;height:3.52559in" /></p>
+<blockquote>
+<p><strong>Figure 5.</strong> <em>Medusa admin dashboard, unmodified
+code: /orders?created_at=x throws during render; the route shows its
+error state with the SyntaxError stack while the sidebar and navigation
+remain alive.</em></p>
+</blockquote>
+<p><strong>Tier 3 — Stored DOM-based DoS: ToolJet (medium)</strong></p>
+<p><strong>The bug:</strong> ToolJet is a low-code app builder:
+workspace admins register data sources (a Postgres connection, a REST
+API, a gRPC endpoint address, credentials), and every editor builds
+applications on top of them via queries. The gRPC query editor parses
+server-stored data source options on the first line of the component
+body:</p>
+<pre class="codeblock"><code>const GRPCComponent = ({ selectedDataSource, ...restProps }) =&gt; {
+  const protobufDefintion = JSON.parse(selectedDataSource?.options?.protobuf?.value);</code></pre>
+<p>The server DTO declares options: any with no content validation. The
+UI flow always stores valid JSON (the server parses the uploaded .proto
+file itself), but a direct authenticated PUT /api/v2/data_sources/:id
+persists any string verbatim.</p>
+<p><strong>Reproduction — roles:</strong> Two roles are required, both
+belonging to the same workspace and in this case the attacker needs
+nothing more than a standard account with data source rights.</p>
+<p><strong>Victim —</strong> any other workspace editor who opens an
+application that queries the poisoned data source. End-users of
+published applications are not affected (queries execute server-side;
+the crashing component is editor-only UI).</p>
+<p><strong>Reproduction</strong></p>
+<blockquote>
+<p><strong>1.</strong> Create a legitimate gRPC data source through the
+UI (upload any valid .proto). Note its id from the URL or API.</p>
+<p><strong>2.</strong> Poison the datasource — update the protobuf.value
+field with invalid JSON (for example, "this-is-not-json") via PUT
+/api/v2/data_sources/:id. There is no update validation</p>
+<p>PUT /api/v2/data_sources/{id}</p>
+<p>Content-Type: application/json</p>
+<p>tj-workspace-id: {workspace-id} ← header, plus the session cookie</p>
+<p>{"options": [{"key": "protobuf", "value": "this-is-not-json"}]}</p>
+</blockquote>
+<p><strong>3</strong>. The datasource is stored in the database in a
+poisoned state</p>
+<p><strong>4</strong>. Any application in which there is a query
+referring to this datasource crashes when the editor is opened — the
+front end does JSON.parse("this-is-not-json") without try/catch</p>
+<p>Response: 200 OK; the poison is persisted server-side, visible in
+data_source_options exactly as sent, no validation anywhere.</p>
+<p><img src="media/image10.png"
+style="width:6.26772in;height:3.52559in" /></p>
+<blockquote>
+<p><strong>Figure 6.</strong> <em>ToolJet App Builder after a victim
+opens a query on the poisoned gRPC data source: the whole editor is
+replaced by “Something went wrong” — the last-resort boundary, not a
+contained panel.</em></p>
+</blockquote>
+<p><img src="media/image11.png"
+style="width:6.26772in;height:3.52559in" /></p>
+<blockquote>
+<p><strong>Figure 7.</strong> <em>The same white screen after a full
+page reload: the query is auto-saved into the app definition, so the
+crash replays on every load for every editor.</em></p>
+</blockquote>
+<p><strong>Current impact:</strong> a workspace editor poisons data
+sources once; every colleague who opens an affected application gets a
+persistent white-screen editor, with zero server-side errors and zero
+alerts. Recovery requires direct API or database access. In the mass
+variant, the workspace silently loses query editing — and access to its
+stored connection credentials — across all applications at once.</p>
+<p><strong>Remediation:</strong> safe-parse data source and query
+options on read (fallback to {}); validate options.protobuf.value and
+metaDataOptions server-side in the DTO; require confirmation/audit for
+destructive data source operations. The FallbackBoundary architecture
+already contains what it can — but a boundary cannot fix unvalidated
+stored state.<br />
+<br />
+This bug was disclosed to vendor via GitHub private vulnerability
+reporting.</p>
+<h2 id="the-pattern-behind-the-rarity"><strong>The pattern behind the
+rarity</strong></h2>
+<p>Stored, cross-user cases are not really easy to encounter in wild
+nature of opensource apps (unlike internal applications). Every other
+site that parses someone else’s data during render turned out to be
+guarded, and the guards correlate exactly with whose data is being
+parsed: Superset’s useDashboard wraps
+JSON.parse(dashboard.json_metadata) in a try/catch inside
+useTransformedResource; LibreChat’s error renderer gates the parse
+behind isJson(); Novu’s Maily editor gates it behind isMailyJson();
+Sentry’s JSON.parse(project.symbolSources) is unguarded in render — but
+the write side validates: parse_sources() rejects malformed JSON and
+non-conforming structures with InvalidSourcesError, so the payload
+cannot be persisted through the API.<br />
+<br />
+However it is still possible to achieve the execution of this
+vulnerability. In this research which I did solo, I was able to scan
+thousands lines of code in one day and last 3 bugs were taken care also
+in one day (or even evening). So this class of bugs is something which
+is you must be ready to encounter.</p>
+<h2 id="takeaway"><strong>Takeaway</strong></h2>
+<p>The primitive is everywhere: roughly 1.5 unguarded render-phase
+JSON.parse sites per 1,000 scanned files across some of the most
+battle-tested React codebases in open source. The impact is decided not
+by the throw-site but by three independent factors: 1. Who can reach the
+input (delivery)?2. Where the nearest Error Boundary sits (blast
+radius)?3. And whether the state that re-triggers the crash persists
+server-side (persistence). JSON.parse sites per 1,000 scanned files
+across some of the most battle-tested React codebases in open source.
+The impact is decided not by the throw-site but by three independent
+factors:<br />
+1. Who can reach the input (delivery)?<br />
+2. Where the nearest Error Boundary sits (blast radius)?<br />
+3. And whether the state that re-triggers the crash persists server-side
+(persistence).</p>
+<h2 id="how-to-fix-this-bug-prevention"><strong>How to fix this / bug
+prevention</strong></h2>
+<p>To prevent this type of bug, you should never let your frontend parse
+unvalidated data that is controlled by the user. Use error boundaries to
+prevent the whole page from crashing, and be ready to wrap the code in
+try/catch blocks.</p>
+<p><img src="media/image12.jpeg"
+style="width:6.27014in;height:3.52708in"
+alt="Ending - Link the Fire - YouTube" /></p>
+
+<footer>
+  <div class="ember-line"><span>&#128293;</span></div>
+  <p>Reported to the ToolJet vendor via GitHub Security Advisory (GHSA-jvpf-87gp-mgf9).</p>
+  <p><a href="https://github.com/Shitcontrol666/react-render-phase-dos-scanner">Scanner source</a> &middot;
+     <a href="article.docx">Download write-up (.docx)</a></p>
+  <p class="died">RENDER PHASE DIED</p>
+</footer>
+</body>
+</html>
