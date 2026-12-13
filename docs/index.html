@@ -17,7 +17,7 @@
   <meta property="og:image:width" content="1379" />
   <meta property="og:image:height" content="776" />
   <meta property="article:published_time" content="2026-11-28" />
-  <meta property="article:modified_time" content="2026-12-11" />
+  <meta property="article:modified_time" content="2026-12-14" />
   <meta name="twitter:card" content="summary_large_image" />
   <script type="application/ld+json">
   {
@@ -33,7 +33,7 @@
     "image": "https://shitcontrol666.github.io/react-render-phase-dos-article/media/image1.jpeg",
     "inLanguage": "en",
     "datePublished": "2026-11-28",
-    "dateModified": "2026-12-11",
+    "dateModified": "2026-12-14",
     "author": {
       "@type": "Person",
       "name": "Ivan Buryakov",
@@ -205,81 +205,88 @@
   </style>
 <style>@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&display=swap');
 :root{
-  --bg:#0e0c09; --bg2:#161310; --fg:#d8cfc0; --dim:#8a8070;
-  --ember:#e08a2e; --ember2:#ffb35c; --line:#2e2820; --accent:#c8781e;
+  --bg:#0d0d0f; --bg2:#141416; --fg:#f1f1f3; --dim:#a9a9b0;
+  --red:#c81622; --red2:#ff4b55; --red3:#ff8a90; --line:#28282c; --code-bg:#08080a;
 }
 *{box-sizing:border-box}
-html{background:var(--bg)}
+html{background:var(--bg); overflow-x:hidden}
+::selection{background:rgba(200,22,34,.55); color:#fff}
 body{
   margin:0 auto; max-width:880px; padding:0 28px 80px;
   color:var(--fg);
   font:17px/1.75 Georgia, 'Times New Roman', serif;
   background:
-    radial-gradient(1200px 500px at 50% -100px, rgba(224,138,46,.10), transparent 60%),
+    radial-gradient(1200px 500px at 50% -100px, rgba(200,22,34,.10), transparent 60%),
     var(--bg);
 }
-a{color:var(--ember2); text-decoration:none; border-bottom:1px dotted #6b5a3a}
-a:hover{color:#ffd28a; border-bottom-color:var(--ember2)}
-h1,h2,h3,h4{font-family:'Cormorant Garamond', Georgia, serif; color:#e8d9b8; font-weight:600; letter-spacing:.4px}
+a{color:var(--red2); text-decoration:none; border-bottom:1px dotted #6e2429}
+a:hover{color:var(--red3); border-bottom-color:var(--red2)}
+h1,h2,h3,h4{font-family:'Cormorant Garamond', Georgia, serif; color:#fff; font-weight:600; letter-spacing:.4px}
 h1{font-size:44px}
 h2{font-size:30px; margin-top:64px; border-bottom:1px solid var(--line); padding-bottom:10px; position:relative}
-h2::before{content:''; position:absolute; left:0; bottom:-1px; width:64px; height:1px; background:var(--ember)}
-h3{font-size:23px; margin-top:42px; color:#d9c493}
+h2::before{content:''; position:absolute; left:0; bottom:-1px; width:64px; height:1px; background:var(--red)}
+h3{font-size:23px; margin-top:42px; color:#f3f3f5}
 p{margin:16px 0}
 code,pre{font-family:ui-monospace,'JetBrains Mono',Consolas,monospace; font-size:14.5px}
-pre{background:#0a0906; border:1px solid var(--line); border-left:3px solid var(--ember);
-    padding:16px 18px; overflow-x:auto; border-radius:2px; color:#cbb99a; line-height:1.5}
-code{background:#0a0906; color:#e0b871; padding:2px 6px; border-radius:2px}
+pre{background:var(--code-bg); border:1px solid var(--line); border-left:3px solid var(--red);
+    padding:16px 18px; overflow-x:auto; border-radius:2px; color:#e9e9ec; line-height:1.5}
+code{background:var(--code-bg); color:#ff8a90; padding:2px 6px; border-radius:2px}
 pre code{background:none; padding:0; color:inherit}
 table{border-collapse:collapse; width:100%; margin:24px 0; font-size:15px}
-th{background:#1d1710; color:#e8d9b8; text-align:left; padding:10px 12px; border:1px solid var(--line);
+th{background:#1a1a1d; color:#fff; text-align:left; padding:10px 12px; border:1px solid var(--line);
    font-family:Georgia,serif}
 td{padding:9px 12px; border:1px solid var(--line); color:var(--fg); vertical-align:top}
-tr:nth-child(even) td{background:#12100c}
-img{max-width:100%; border:1px solid #2e2820; border-radius:3px; margin:18px auto; display:block;
+tr:nth-child(even) td{background:#111113}
+img{max-width:100%; border:1px solid var(--line); border-radius:3px; margin:18px auto; display:block;
     box-shadow:0 6px 24px rgba(0,0,0,.5)}
-blockquote{border-left:3px solid var(--accent); margin:20px 0; padding:8px 22px; color:var(--dim); font-style:italic}
+blockquote{border-left:3px solid var(--red); margin:20px 0; padding:8px 22px; color:var(--dim); font-style:italic}
 nav#TOC{background:var(--bg2); border:1px solid var(--line); padding:24px 30px; margin:40px 0 60px; border-radius:3px}
 nav#TOC ul{list-style:none; padding-left:0; margin:0}
 nav#TOC ul ul{padding-left:22px}
-nav#TOC li{padding:4px 0; border-bottom:1px dotted #262119}
+nav#TOC li{padding:4px 0; border-bottom:1px dotted #232327}
 nav#TOC li:last-child{border-bottom:none}
-nav#TOC a{color:#cdbd9d; font-size:16px}
-nav#TOC::before{content:'CONTENTS'; display:block; color:var(--ember); font-size:13px; letter-spacing:4px; margin-bottom:14px; font-family:Georgia,serif}
-.hero{text-align:center; padding:90px 0 40px}
-.bonfire{width:4px; height:70px; margin:0 auto 26px; background:linear-gradient(to top, var(--ember), transparent);
-         box-shadow:0 0 24px 6px rgba(224,138,46,.35); animation:none}
-
-.over{color:var(--ember); letter-spacing:6px; font-size:13px; margin:0 0 18px}
-.title{font-size:64px; margin:0; color:#f0e3c0; text-shadow:0 0 40px rgba(224,138,46,.25)}
-.subtitle{font-size:20px; color:var(--dim); margin:10px 0 26px; font-style:italic}
-.author{color:var(--fg); font-size:17px; margin:0}
-.author-link, .author-link *{color:#e8d9b8 !important}
-.author-link:hover, .author-link:hover *{color:var(--ember2) !important}
-.author-link{border-bottom:1px dotted #6b5a3a}
-.author-link:hover{border-bottom-color:var(--ember2)}
-.ember-line{text-align:center; color:var(--ember); font-size:22px; margin-top:26px}
+nav#TOC a{color:#d6d6da; font-size:16px}
+nav#TOC::before{content:'CONTENTS'; display:block; color:var(--red2); font-size:13px; letter-spacing:4px; margin-bottom:14px; font-family:Georgia,serif}
+.hero{width:100vw; margin:0 0 36px calc(50% - 50vw); text-align:center}
+.hero-title{margin:0; line-height:0}
+.hero-banner{display:block; width:100%; height:auto; max-width:none; max-height:80vh; object-fit:cover; object-position:center 45%;
+             border:0; border-radius:0; margin:0; box-shadow:none}
+.sr-only{position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0}
+.hero .author{color:var(--fg); font-size:17px; margin:34px 0 0; padding:0 28px}
+.author-link, .author-link *{color:var(--red2) !important}
+.author-link:hover, .author-link:hover *{color:var(--red3) !important}
+.author-link{border-bottom:1px dotted var(--red)}
+.author-link:hover{border-bottom-color:var(--red3)}
+.ember-line{text-align:center; color:var(--red2); font-size:22px; margin-top:12px}
 .ember-line span{display:inline-block; animation:none}
-.sc-btn{display:inline-block; margin-top:14px; padding:9px 18px; border:1px solid var(--ember);
-        border-radius:2px; color:var(--ember2); border-bottom-width:1px; font-family:Georgia,serif; font-size:15px}
-.sc-btn:hover{background:rgba(224,138,46,.12); color:#ffd28a}
+@media (max-width:640px){
+  .hero-banner{aspect-ratio:16/9; object-position:100% 50%}
+}
+.sc-btn{display:inline-block; margin-top:14px; padding:9px 18px; border:1px solid var(--red);
+        border-radius:2px; color:var(--red2); border-bottom-width:1px; font-family:Georgia,serif; font-size:15px}
+.sc-btn:hover{background:rgba(200,22,34,.14); color:var(--red3); border-color:var(--red2)}
 footer{margin-top:90px; text-align:center; color:var(--dim); font-size:14px}
-footer .died{color:#8a1f1f; font-family:'Cormorant Garamond',Georgia,serif; letter-spacing:8px; font-size:20px}
+footer .died{color:var(--red); font-family:'Cormorant Garamond',Georgia,serif; letter-spacing:8px; font-size:20px}
+@media print{
+  html,body,nav#TOC,th,td,tr:nth-child(even) td,.sc-btn{background:#fff !important; color:#000 !important}
+  h1,h2,h3,h4,a,.author-link,.author-link *,th,td,nav#TOC a,blockquote,.hero .author{color:#000 !important}
+  pre,pre.codeblock,code{background:#f3f3f3 !important; color:#000 !important; border-color:#bbb !important}
+  .hero{width:auto; margin:0 0 20px}
+  .hero-banner{max-height:none}
+}
 </style><style>
-pre.codeblock{background:#0a0906; border:1px solid #2e2820; border-left:3px solid var(--ember);
+pre.codeblock{background:var(--code-bg); border:1px solid var(--line); border-left:3px solid var(--red);
   padding:16px 20px; overflow-x:auto; border-radius:2px; margin:22px 0;
   font-family:ui-monospace,'JetBrains Mono',Consolas,monospace; font-size:14px; line-height:1.6;
-  color:#c9b88f; tab-size:4}
+  color:#e9e9ec; tab-size:4}
 pre.codeblock code{background:none; color:inherit; padding:0; font-size:inherit; white-space:pre}
 </style></head>
 <body>
 
 
 <header class="hero">
-  <div class="bonfire"></div>
-  <p class="over">SECURITY RESEARCH WRITE-UP</p>
-  <h1 class="title">React Render-Phase DoS</h1>
-  <p class="subtitle">Crashing Apps with Unvalidated User Content</p>
+  <h1 class="hero-title"><span class="sr-only">React Render-Phase DoS: Crashing Apps with Unvalidated User Content</span>
+    <img class="hero-banner" src="media/hero-banner.webp" width="2168" height="725" alt="" fetchpriority="high" /></h1>
   <p class="author"><a class="author-link" href="https://www.linkedin.com/in/ivan-buryakov/" target="_blank" rel="noopener">Ivan Buryakov</a> &mdash; Senior Application Security Specialist</p>
   <div class="ember-line"><span>&#128293;</span></div>
 </header>
